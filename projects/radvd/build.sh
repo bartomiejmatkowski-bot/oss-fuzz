@@ -32,3 +32,16 @@ $CXX $CXXFLAGS $LIB_FUZZING_ENGINE fuzz_config.o libradvd-parser.a $OBJS -l:libb
 
 # fuzz_process
 $CXX $CXXFLAGS $LIB_FUZZING_ENGINE fuzz_process.o process.o $OBJS /usr/lib/x86_64-linux-gnu/libbsd.a -o $OUT/fuzz_process
+
+# fuzz_send includes send.c directly to reach its static functions, so it is
+# linked without send.o.
+$CC $CFLAGS -I. -c $SRC/fuzz_send.c -o fuzz_send.o
+SEND_OBJS="util.o interface.o device-common.o device-linux.o privsep-linux.o recv.o socket.o timer.o"
+$CXX $CXXFLAGS $LIB_FUZZING_ENGINE fuzz_send.o libradvd-parser.a $SEND_OBJS -l:libbsd.a -o $OUT/fuzz_send
+
+# Both config-driven targets share the grammar dictionary. The example and
+# test configurations from the radvd tree seed fuzz_send.
+cp $SRC/radvd.dict $OUT/fuzz_config.dict
+cp $SRC/radvd.dict $OUT/fuzz_send.dict
+cp $SRC/fuzz_send.options $OUT/
+zip -j $OUT/fuzz_send_seed_corpus.zip radvd.conf.example test/*.conf
